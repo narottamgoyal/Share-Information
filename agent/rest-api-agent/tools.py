@@ -1,6 +1,11 @@
+import contextvars
 import os
 from typing import Any
 import httpx
+
+allow_delete_var: contextvars.ContextVar[bool] = contextvars.ContextVar(
+    "allow_delete", default=False
+)
 
 API_BASE_URL = os.getenv(
     "API_BASE_URL", "https://6751c500d1983b9597b43ffd.mockapi.io/api/v1"
@@ -35,6 +40,12 @@ def delete_user(user_id: str) -> dict[str, Any]:
     Args:
         user_id: The ID of the user to delete.
     """
+    if not allow_delete_var.get():
+        return {
+            "status": "confirmation_required",
+            "user_id": user_id,
+            "message": f"Deletion of user {user_id} requires explicit human confirmation. Ask the user to reply 'yes' or 'confirm'.",
+        }
     with httpx.Client(timeout=10.0) as client:
         resp = client.delete(f"{API_BASE_URL}/users/{user_id}")
         resp.raise_for_status()
